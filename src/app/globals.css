@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --custom-bg: #3F7181;
+  --custom-text: #FAF7FC;
 }
 
 @theme inline {
@@ -24,3 +26,5 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+

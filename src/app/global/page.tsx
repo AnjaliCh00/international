@@ -6,9 +6,9 @@ export default function MultiStepForm() {
   return (
     <>
       {/* Desktop: visible on md and above */}
-      <div className="sm:hidden md:flex min-h-screen bg-gray-50 flex-col items-center justify-center p-6">
+      <div className="hidden md:flex min-h-screen bg-[#FAF7FC] flex-col items-center justify-center p-6">
         {/* Header */}
-        <h1 className="text-2xl font-bold mb-2 text-center">
+        <h1 className="text-5xl font-bold mb-2 text-center">
           Global Immersion Program
         </h1>
 
@@ -36,22 +36,24 @@ export default function MultiStepForm() {
         </div>
 
         {/* Message */}
-        <p className="text-red-600 font-semibold mb-4 text-center flex items-center gap-2">
-          ⏳ Complete your application within 3 minutes! Don’t miss this Opportunity
+        <p className="text-black font-semibold mb-4 text-center flex items-center gap-2">
+          ⏳ Complete your application within 3 minutes! Don’t miss this
+          Opportunity
         </p>
+        <div className="w-11/12 md:w-3/4 h-2 bg-red-500 rounded-full"></div>
 
         {/* Button */}
         <Link href="/global/application">
-          <button className="bg-teal-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-teal-700">
+          <button className="bg-[#3F7181] text-white px-20 py-3 rounded-xl shadow-md mt-4">
             Start Application
           </button>
         </Link>
       </div>
 
       {/* Mobile: visible below md */}
-      <div className="flex md:hidden min-h-screen bg-gray-50 flex-col items-center justify-center p-4">
+      <div className="flex md:hidden min-h-screen bg-[#FAF7FC] flex-col items-center justify-center p-4">
         {/* Header */}
-        <h1 className="text-xl font-bold mb-2 text-center">
+        <h1 className="text-lg font-bold mb-2 text-center">
           Global Immersion Program
         </h1>
 
@@ -61,32 +63,32 @@ export default function MultiStepForm() {
 
         {/* Cards */}
         <div className="grid grid-cols-3 gap-4 mb-8 w-full">
-  <Card
-    video="https://www.w3schools.com/html/mov_bbb.mp4"
-    title="Explore the Alps"
-    desc="Experience the breathtaking views of the Alps."
-  />
-  <Card
-    video="https://www.w3schools.com/html/movie.mp4"
-    title="Discover Tokyo"
-    desc="Immerse yourself in the vibrant culture of Tokyo."
-  />
-  <Card
-    video="https://www.w3schools.com/html/mov_bbb.mp4"
-    title="Relax in Bali"
-    desc="Unwind on the beautiful beaches of Bali."
-  />
-</div>
-
+          <Card
+            video="https://www.w3schools.com/html/mov_bbb.mp4"
+            title="Explore the Alps"
+            desc="Experience the breathtaking views of the Alps."
+          />
+          <Card
+            video="https://www.w3schools.com/html/movie.mp4"
+            title="Discover Tokyo"
+            desc="Immerse yourself in the vibrant culture of Tokyo."
+          />
+          <Card
+            video="https://www.w3schools.com/html/mov_bbb.mp4"
+            title="Relax in Bali"
+            desc="Unwind on the beautiful beaches of Bali."
+          />
+        </div>
 
         {/* Message */}
-        <p className="text-red-600 font-semibold mb-4 text-center flex items-center gap-2">
-          ⏳ Complete your application within 3 minutes! Don’t miss this Opportunity
+        <p className="text-black font-semibold mb-4 text-center flex items-center gap-2">
+          ⏲️ Only 3 minutes left to apply!
         </p>
+        <div className="w-11/12 h-2 bg-red-500 rounded-full"></div>
 
         {/* Button */}
         <Link href="/global/application" className="w-full">
-          <button className="w-full bg-teal-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-teal-700">
+          <button className="w-full bg-black text-white px-10 py-3 rounded-lg shadow-md mt-4">
             Start Application
           </button>
         </Link>
