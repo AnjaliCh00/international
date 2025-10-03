@@ -9,6 +9,7 @@ export default function MultiStepForm() {
   const [step, setStep] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -36,34 +37,102 @@ export default function MultiStepForm() {
 
   const handleNext = async () => {
     try {
+      setErrorMessage(""); // clear previous errors
+
       if (step === 1) {
+        // ✅ Validate fullName
+        if (!formData.fullName || formData.fullName.trim().length < 3) {
+          setErrorMessage("Full name must be at least 3 characters long.");
+          return;
+        }
+
+        // ✅ Validate Gender
+        const allowedGenders = ["male", "female", "other"];
+        if (
+          !formData.Gender ||
+          !allowedGenders.includes(formData.Gender.toLowerCase())
+        ) {
+          setErrorMessage("Please select a valid gender (male, female, other).");
+          return;
+        }
+
         // ✅ Create new Application
         const res = await axios.post("/api/application", {
-          fullName: formData.fullName,
-          Gender: formData.Gender,
+          fullName: formData.fullName.trim(),
+          Gender: formData.Gender.toLowerCase(),
         });
         setUserId(res.data.id);
       } else {
-        // ✅ Update Application by ID
         if (!userId) throw new Error("Application ID not found");
 
         const updateFields: any = {};
-        if (step === 2) updateFields.email = formData.email;
-        if (step === 3) updateFields.whatsapp = formData.whatsapp;
-        if (step === 4) updateFields.linkedin = formData.linkedin;
-        if (step === 5) updateFields.university = formData.university;
 
+        // ✅ Step 2: Email validation
+        if (step === 2) {
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(formData.email)) {
+            setErrorMessage("Please enter a valid email address.");
+            return;
+          }
+          updateFields.email = formData.email.trim();
+        }
+
+        // ✅ Step 3: WhatsApp strict validation
+        if (step === 3) {
+          let number = formData.whatsapp.trim();
+
+          // ✅ Remove all non-digit characters
+          number = number.replace(/\D/g, "");
+
+          // ✅ Ensure exactly 10 digits only
+          if (number.length !== 10) {
+            setErrorMessage("WhatsApp number must be exactly 10 digits.");
+            return;
+          }
+
+          // ✅ Add +91 automatically
+          number = "+91" + number;
+
+          updateFields.whatsapp = number;
+        }
+
+        // ✅ Step 4: LinkedIn validation
+        if (step === 4) {
+          try {
+            const url = new URL(formData.linkedin);
+            if (!url.hostname.includes("linkedin.com")) {
+              setErrorMessage("Please enter a valid LinkedIn profile URL.");
+              return;
+            }
+          } catch {
+            setErrorMessage("Please enter a valid LinkedIn profile URL.");
+            return;
+          }
+          updateFields.linkedin = formData.linkedin.trim();
+        }
+
+        // ✅ Step 5: University validation
+        if (step === 5) {
+          if (!formData.university || formData.university.trim().length < 2) {
+            setErrorMessage(
+              "University/College name must be at least 2 characters."
+            );
+            return;
+          }
+          updateFields.university = formData.university.trim();
+        }
+
+        // ✅ Update Application
         await axios.patch(`/api/application/${userId}`, updateFields);
       }
 
       setStep((prev) => prev + 1);
     } catch (err) {
       console.error(err);
-      alert("Something went wrong. Try again.");
+      setErrorMessage("Something went wrong. Try again.");
     }
   };
 
-  
   return (
     <>
       {/* Desktop */}
@@ -73,6 +142,7 @@ export default function MultiStepForm() {
           formData={formData}
           handleChange={handleChange}
           handleNext={handleNext}
+          errorMessage={errorMessage}
           isMobile={false}
         />
       </div>
@@ -84,18 +154,9 @@ export default function MultiStepForm() {
           formData={formData}
           handleChange={handleChange}
           handleNext={handleNext}
+          errorMessage={errorMessage}
           isMobile
         />
-        {step < 6 && (
-          <div className="fixed bottom-0 left-0 right-0 p-4">
-            <button
-              onClick={handleNext}
-              className="w-full py-4 text-lg bg-[#804C99] text-white rounded-full font-semibold"
-            >
-              Next
-            </button>
-          </div>
-        )}
       </div>
     </>
   );
@@ -106,6 +167,7 @@ function FormContainer({
   formData,
   handleChange,
   handleNext,
+  errorMessage,
   isMobile = false,
 }: {
   step: number;
@@ -114,6 +176,7 @@ function FormContainer({
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => void;
   handleNext: () => void;
+  errorMessage: string;
   isMobile?: boolean;
 }) {
   const headingsMobile = [
@@ -179,6 +242,7 @@ function FormContainer({
                   onChange={handleChange}
                   placeholder="Full Name"
                 />
+
                 <select
                   name="Gender"
                   value={formData.Gender}
@@ -192,51 +256,76 @@ function FormContainer({
                   <option value="male">Male</option>
                   <option value="other">Other</option>
                 </select>
+
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2">{errorMessage}</p>
+                )}
               </>
             )}
 
             {step === 2 && (
-              <InputField
-                icon={Mail}
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="Email"
-              />
+              <>
+                <InputField
+                  icon={Mail}
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="Email"
+                />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2">{errorMessage}</p>
+                )}
+              </>
             )}
 
-            {step === 3 && (
-              <InputField
-                icon={Phone}
-                type="text"
-                name="whatsapp"
-                value={formData.whatsapp}
-                onChange={handleChange}
-                placeholder="WhatsApp Number"
-              />
-            )}
+           {step === 3 && (
+  <>
+    <InputField
+      icon={Phone}
+      type="tel"
+      name="whatsapp"
+      value={formData.whatsapp}
+      onChange={handleChange}
+      placeholder="WhatsApp Number"
+    />
+    {errorMessage && (
+      <p className="text-red-600 text-sm mt-2">{errorMessage}</p>
+    )}
+  </>
+)}
+
 
             {step === 4 && (
-              <InputField
-                icon={Linkedin}
-                type="text"
-                name="linkedin"
-                value={formData.linkedin}
-                onChange={handleChange}
-                placeholder="LinkedIn Profile"
-              />
+              <>
+                <InputField
+                  icon={Linkedin}
+                  type="text"
+                  name="linkedin"
+                  value={formData.linkedin}
+                  onChange={handleChange}
+                  placeholder="LinkedIn Profile"
+                />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2">{errorMessage}</p>
+                )}
+              </>
             )}
 
             {step === 5 && (
-              <InputField
-                icon={GraduationCap}
-                type="text"
-                name="university"
-                value={formData.university}
-                onChange={handleChange}
-                placeholder="University / College"
-              />
+              <>
+                <InputField
+                  icon={GraduationCap}
+                  type="text"
+                  name="university"
+                  value={formData.university}
+                  onChange={handleChange}
+                  placeholder="University / College"
+                />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2">{errorMessage}</p>
+                )}
+              </>
             )}
 
             {step === 6 && <ThankYouMobile />}
@@ -264,6 +353,11 @@ function FormContainer({
                   label="Gender"
                   options={["female", "male", "other"]}
                 />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2 text-center">
+                    {errorMessage}
+                  </p>
+                )}
               </StepWrapper>
             )}
 
@@ -287,6 +381,11 @@ function FormContainer({
                   label="WhatsApp"
                   placeholder="Enter your WhatsApp number"
                 />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2 text-center">
+                    {errorMessage}
+                  </p>
+                )}
               </StepWrapper>
             )}
 
@@ -310,6 +409,11 @@ function FormContainer({
                   label="University / College"
                   placeholder="Enter your university or college"
                 />
+                {errorMessage && (
+                  <p className="text-red-600 text-sm mt-2 text-center">
+                    {errorMessage}
+                  </p>
+                )}
               </StepWrapper>
             )}
 
@@ -326,7 +430,8 @@ function FormContainer({
                   Thank You for Applying!
                 </h2>
                 <p className="text-2xl text-gray-700 max-w-2xl mx-auto leading-relaxed">
-                  We've received your details. Our team will connect with you soon.
+                  We've received your details. Our team will connect with you
+                  soon.
                 </p>
               </motion.div>
             )}
@@ -401,9 +506,9 @@ function StepWrapper({
   handleNext: () => void;
   step: number;
   isMobile?: boolean;
-}){
+}) {
   return (
-     <motion.div
+    <motion.div
       key={`step-${step}`}
       initial={{ opacity: 0, x: 50 }}
       animate={{ opacity: 1, x: 0 }}
@@ -418,7 +523,7 @@ function StepWrapper({
         <div className="flex justify-center mt-20">
           <button
             onClick={handleNext}
-            className="px-100 py-3 text-xl bg-[#804C99] text-white rounded-full font-semibold"
+            className="px-100 py-3 text-xl bg-[#804C99] text-white rounded-full font-semibold hover:bg-[#6c3f80] transition"
           >
             Next
           </button>
@@ -427,10 +532,10 @@ function StepWrapper({
 
       {/* ✅ Mobile button */}
       {isMobile && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white">
+        <div className="fixed bottom-6 left-0 right-0 flex justify-center">
           <button
             onClick={handleNext}
-            className="w-full py-3 px-20 text-lg bg-[#804C99] text-white rounded-full font-semibold"
+            className="w-[90%] px-20 py-3 text-lg bg-[#804C99] text-white rounded-full font-semibold shadow-lg hover:bg-[#6c3f80] transition"
           >
             Next
           </button>
@@ -463,14 +568,6 @@ function ThankYouMobile() {
         <p className="text-base text-gray-700 leading-relaxed px-4">
           We've received your details. Our team will connect with you soon.
         </p>
-      </div>
-      <div className="fixed bottom-0 left-0 right-0 p-4">
-        <button
-          onClick={() => console.log("Know more clicked!")}
-          className="w-full py-4 text-lg bg-[#804C99] text-white rounded-full font-semibold"
-        >
-          Know more about the program
-        </button>
       </div>
     </motion.div>
   );
