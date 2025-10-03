@@ -1,11 +1,23 @@
 "use client";
+
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Phone, Linkedin, GraduationCap } from "lucide-react";
+import axios from "axios";
 
 export default function MultiStepForm() {
   const [step, setStep] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    Gender: "",
+    email: "",
+    whatsapp: "",
+    linkedin: "",
+    university: "",
+  });
 
   useEffect(() => {
     const handleResize = () => {
@@ -16,18 +28,74 @@ export default function MultiStepForm() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const nextStep = () => setStep((prev) => prev + 1);
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
+  const handleNext = async () => {
+    try {
+      if (step === 1) {
+        // ✅ Create new Application
+        const res = await axios.post("/api/application", {
+          fullName: formData.fullName,
+          Gender: formData.Gender,
+        });
+        setUserId(res.data.id);
+      } else {
+        // ✅ Update Application by ID
+        if (!userId) throw new Error("Application ID not found");
+
+        const updateFields: any = {};
+        if (step === 2) updateFields.email = formData.email;
+        if (step === 3) updateFields.whatsapp = formData.whatsapp;
+        if (step === 4) updateFields.linkedin = formData.linkedin;
+        if (step === 5) updateFields.university = formData.university;
+
+        await axios.patch(`/api/application/${userId}`, updateFields);
+      }
+
+      setStep((prev) => prev + 1);
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong. Try again.");
+    }
+  };
+
+  
   return (
     <>
       {/* Desktop */}
       <div className="hidden md:flex min-h-screen bg-gray-50 flex-col items-center justify-center p-6">
-        <FormContainer step={step} nextStep={nextStep} isMobile={false} />
+        <FormContainer
+          step={step}
+          formData={formData}
+          handleChange={handleChange}
+          handleNext={handleNext}
+          isMobile={false}
+        />
       </div>
 
       {/* Mobile */}
-      <div className="flex md:hidden min-h-screen bg-gray-50 flex-col items-center justify-center p-4">
-        <FormContainer step={step} nextStep={nextStep} isMobile />
+      <div className="flex md:hidden min-h-screen bg-[#FAF7FC] flex-col items-center justify-start p-4 relative">
+        <FormContainer
+          step={step}
+          formData={formData}
+          handleChange={handleChange}
+          handleNext={handleNext}
+          isMobile
+        />
+        {step < 6 && (
+          <div className="fixed bottom-0 left-0 right-0 p-4">
+            <button
+              onClick={handleNext}
+              className="w-full py-4 text-lg bg-[#804C99] text-white rounded-full font-semibold"
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
@@ -35,11 +103,17 @@ export default function MultiStepForm() {
 
 function FormContainer({
   step,
-  nextStep,
+  formData,
+  handleChange,
+  handleNext,
   isMobile = false,
 }: {
   step: number;
-  nextStep: () => void;
+  formData: any;
+  handleChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
+  handleNext: () => void;
   isMobile?: boolean;
 }) {
   const headingsMobile = [
@@ -62,11 +136,13 @@ function FormContainer({
   const isThankYou = (isMobile && step === 6) || (!isMobile && step === 4);
 
   return (
-    <div className="w-full flex flex-col items-center">
-      {/* ✅ Progress Bar ABOVE heading */}
+    <div className="w-full flex flex-col items-center pb-24">
       {!isThankYou && (
-        <div className="w-full max-w-2xl mb-8 relative">
-          <div className="w-full h-2 bg-purple-100 rounded-full">
+        <div className="w-full max-w-md mb-6">
+          <p className="text-sm font-medium text-black mb-2">
+            Step {step} of {isMobile ? 5 : 3}
+          </p>
+          <div className="w-full h-2 bg-gray-200 rounded-full">
             <div
               className="h-2 bg-[#804C99] rounded-full transition-all duration-500"
               style={{
@@ -77,266 +153,163 @@ function FormContainer({
         </div>
       )}
 
-      {/* Heading */}
       {currentHeading && (
         <h1
           className={`${
             isMobile
-              ? "text-2xl font-extrabold"
+              ? "text-xl font-extrabold text-black text-left w-full mb-6"
               : "text-8xl font-bold font-inter text-[#120D1C] text-left"
-          } text-center mb-8`}
+          }`}
         >
           {currentHeading}
         </h1>
       )}
 
       <AnimatePresence mode="wait">
-        {/* ---------------- MOBILE ---------------- */}
+        {/* ---------- MOBILE ---------- */}
         {isMobile && (
-          <div className="bg-white w-full max-w-md rounded-xl shadow p-6 relative space-y-6">
+          <div className="w-full max-w-md flex flex-col space-y-6">
             {step === 1 && (
-              <StepWrapper nextStep={nextStep} isMobile step={step}>
-                {/* Full Name */}
-                <div className="w-full">
-                  <label className="block text-lg font-semibold mb-2">
-                    Full Name
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your full name"
-                      className="w-full border border-[#804C99] rounded-md p-2 pr-10"
-                    />
-                    <User className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Gender */}
-                <div className="w-full mt-6">
-                  <label className="block text-lg font-semibold mb-2">
+              <>
+                <InputField
+                  icon={User}
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  placeholder="Full Name"
+                />
+                <select
+                  name="Gender"
+                  value={formData.Gender}
+                  onChange={handleChange}
+                  className="w-full rounded-md p-3 pr-10 bg-[#F3EAF7] text-[#804C99] focus:outline-none"
+                >
+                  <option value="" disabled>
                     Gender
-                  </label>
-                  <div className="relative w-full">
-                    <select
-                      className="w-full border border-gray-200 rounded-md p-2 bg-purple-50 pr-10"
-                      defaultValue=""
-                    >
-                      <option value="" disabled>
-                        Select your gender
-                      </option>
-                      <option value="female">Female</option>
-                      <option value="male">Male</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                </div>
-              </StepWrapper>
+                  </option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                </select>
+              </>
             )}
 
             {step === 2 && (
-              <StepWrapper nextStep={nextStep} isMobile step={step}>
-                {/* Email */}
-                <div className="w-full">
-                  <label className="block text-lg font-semibold mb-2">
-                    Email
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="email"
-                      placeholder="Enter your email"
-                      className="w-full border border-gray-200 rounded-md p-2 bg-purple-50 pr-10"
-                    />
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                  </div>
-                </div>
-              </StepWrapper>
+              <InputField
+                icon={Mail}
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Email"
+              />
             )}
 
             {step === 3 && (
-              <StepWrapper nextStep={nextStep} isMobile step={step}>
-                {/* WhatsApp */}
-                <div className="w-full">
-                  <label className="block text-lg font-semibold mb-2">
-                    WhatsApp Number
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your WhatsApp number"
-                      className="w-full border border-gray-200 rounded-md p-2 bg-purple-50 pr-10"
-                    />
-                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                  </div>
-                </div>
-              </StepWrapper>
+              <InputField
+                icon={Phone}
+                type="text"
+                name="whatsapp"
+                value={formData.whatsapp}
+                onChange={handleChange}
+                placeholder="WhatsApp Number"
+              />
             )}
 
             {step === 4 && (
-              <StepWrapper nextStep={nextStep} isMobile step={step}>
-                {/* LinkedIn */}
-                <div className="w-full">
-                  <label className="block text-lg font-semibold mb-2">
-                    LinkedIn
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter LinkedIn URL"
-                      className="w-full border border-gray-200 rounded-md p-2 bg-purple-50 pr-10"
-                    />
-                    <Linkedin className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                  </div>
-                </div>
-              </StepWrapper>
+              <InputField
+                icon={Linkedin}
+                type="text"
+                name="linkedin"
+                value={formData.linkedin}
+                onChange={handleChange}
+                placeholder="LinkedIn Profile"
+              />
             )}
 
             {step === 5 && (
-              <StepWrapper nextStep={nextStep} isMobile step={step}>
-                {/* University */}
-                <div className="w-full">
-                  <label className="block text-lg font-semibold mb-2">
-                    University / College
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your university or college name"
-                      className="w-full border border-gray-200 rounded-md p-2 bg-purple-50 pr-10"
-                    />
-                    <GraduationCap className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                  </div>
-                </div>
-              </StepWrapper>
+              <InputField
+                icon={GraduationCap}
+                type="text"
+                name="university"
+                value={formData.university}
+                onChange={handleChange}
+                placeholder="University / College"
+              />
             )}
 
-            {step === 6 && (
-              <motion.div
-                key="mstep6"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                transition={{ duration: 0.4 }}
-                className="w-full text-center"
-              >
-                <h2 className="text-4xl font-bold font-inter text-[#120D1C] mb-4">
-                  Thank You for Applying!
-                </h2>
-                <p className="text-lg text-gray-700 max-w-md mx-auto leading-relaxed">
-                  We've received your details. Our team will connect with you
-                  soon.
-                </p>
-              </motion.div>
-            )}
+            {step === 6 && <ThankYouMobile />}
           </div>
         )}
 
-        {/* ---------------- DESKTOP ---------------- */}
+        {/* ---------- DESKTOP ---------- */}
         {!isMobile && (
           <div className="w-full max-w-2xl space-y-6">
             {step === 1 && (
-              <StepWrapper nextStep={nextStep} step={step}>
-                {/* Full Name */}
-                <div className="w-[70%] mx-auto">
-                  <label className="block text-xl font-semibold mb-2">
-                    Full Name
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your full name"
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 pr-10 text-[#804C99] bg-[#F0E8F2]"
-                    />
-                    <User className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Gender */}
-                <div className="w-[70%] mx-auto mt-6">
-                  <label className="block text-xl font-semibold mb-2">
-                    Gender
-                  </label>
-                  <div className="relative w-full">
-                    <select
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
-                      defaultValue=""
-                    >
-                      <option value="" disabled>
-                        Select your gender
-                      </option>
-                      <option value="female">Female</option>
-                      <option value="male">Male</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                </div>
+              <StepWrapper handleNext={handleNext} step={step}>
+                <LabeledInput
+                  icon={User}
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  label="Full Name"
+                  placeholder="Enter your full name"
+                />
+                <LabeledSelect
+                  name="Gender"
+                  value={formData.Gender}
+                  onChange={handleChange}
+                  label="Gender"
+                  options={["female", "male", "other"]}
+                />
               </StepWrapper>
             )}
 
             {step === 2 && (
-              <StepWrapper nextStep={nextStep} step={step}>
-                {/* Email */}
-                <div className="w-[70%] mx-auto">
-                  <label className="block text-xl font-semibold mb-2">
-                    Email
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="email"
-                      placeholder="Enter your email"
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
-                    />
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* WhatsApp */}
-                <div className="w-[70%] mx-auto mt-6">
-                  <label className="block text-xl font-semibold mb-2">
-                    WhatsApp Number
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your WhatsApp number"
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
-                    />
-                    <Phone className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
+              <StepWrapper handleNext={handleNext} step={step}>
+                <LabeledInput
+                  icon={Mail}
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  label="Email"
+                  placeholder="Enter your email"
+                />
+                <LabeledInput
+                  icon={Phone}
+                  type="text"
+                  name="whatsapp"
+                  value={formData.whatsapp}
+                  onChange={handleChange}
+                  label="WhatsApp"
+                  placeholder="Enter your WhatsApp number"
+                />
               </StepWrapper>
             )}
 
             {step === 3 && (
-              <StepWrapper nextStep={nextStep} step={step}>
-                {/* LinkedIn */}
-                <div className="w-[70%] mx-auto">
-                  <label className="block text-xl font-semibold mb-2">
-                    LinkedIn
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter LinkedIn URL"
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
-                    />
-                    <Linkedin className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* University */}
-                <div className="w-[70%] mx-auto mt-6">
-                  <label className="block text-xl font-semibold mb-2">
-                    University / College
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Enter your university or college name"
-                      className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
-                    />
-                    <GraduationCap className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
-                  </div>
-                </div>
+              <StepWrapper handleNext={handleNext} step={step}>
+                <LabeledInput
+                  icon={Linkedin}
+                  type="text"
+                  name="linkedin"
+                  value={formData.linkedin}
+                  onChange={handleChange}
+                  label="LinkedIn"
+                  placeholder="Enter LinkedIn URL"
+                />
+                <LabeledInput
+                  icon={GraduationCap}
+                  type="text"
+                  name="university"
+                  value={formData.university}
+                  onChange={handleChange}
+                  label="University / College"
+                  placeholder="Enter your university or college"
+                />
               </StepWrapper>
             )}
 
@@ -349,12 +322,11 @@ function FormContainer({
                 transition={{ duration: 0.4 }}
                 className="text-center py-16 px-6"
               >
-                <h2 className="text-8xl font-bold font-inter text-[#120D1C] mb-6">
+                <h2 className="text-8xl font-bold text-[#120D1C] mb-6">
                   Thank You for Applying!
                 </h2>
                 <p className="text-2xl text-gray-700 max-w-2xl mx-auto leading-relaxed">
-                  We've received your details. Our team will connect with you
-                  soon.
+                  We've received your details. Our team will connect with you soon.
                 </p>
               </motion.div>
             )}
@@ -365,41 +337,141 @@ function FormContainer({
   );
 }
 
+/* -------------------- Reusable Components -------------------- */
+
+function InputField({ icon: Icon, ...props }: any) {
+  return (
+    <div className="relative w-full">
+      <input
+        {...props}
+        className="w-full rounded-md p-3 pr-10 bg-[#F3EAF7] text-[#804C99] focus:outline-none"
+      />
+      {Icon && (
+        <Icon className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
+      )}
+    </div>
+  );
+}
+
+function LabeledInput({ icon: Icon, label, ...props }: any) {
+  return (
+    <div className="w-[70%] mx-auto mt-6">
+      <label className="block text-xl font-semibold mb-2">{label}</label>
+      <div className="relative w-full">
+        <input
+          {...props}
+          className="w-full border border-[#F0E8F2] rounded-md p-2 pr-10 text-[#804C99] bg-[#F0E8F2]"
+        />
+        {Icon && (
+          <Icon className="absolute right-3 top-1/2 -translate-y-1/2 text-[#804C99] w-5 h-5" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LabeledSelect({ label, options, ...props }: any) {
+  return (
+    <div className="w-[70%] mx-auto mt-6">
+      <label className="block text-xl font-semibold mb-2">{label}</label>
+      <select
+        {...props}
+        className="w-full border border-[#F0E8F2] rounded-md p-2 bg-[#F0E8F2] pr-10 text-[#804C99]"
+      >
+        <option value="" disabled>
+          Select {label}
+        </option>
+        {options.map((opt: string) => (
+          <option key={opt} value={opt}>
+            {opt}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function StepWrapper({
   children,
-  nextStep,
-  isMobile = false,
+  handleNext,
   step,
+  isMobile = false,
 }: {
   children: React.ReactNode;
-  nextStep: () => void;
-  isMobile?: boolean;
+  handleNext: () => void;
   step: number;
-}) {
-  const isThankYou = (isMobile && step === 6) || (!isMobile && step === 4);
-
+  isMobile?: boolean;
+}){
   return (
-    <motion.div
-      key="step"
+     <motion.div
+      key={`step-${step}`}
       initial={{ opacity: 0, x: 50 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -50 }}
       transition={{ duration: 0.4 }}
+      className="flex flex-col h-full"
     >
       {children}
-      {/* ✅ Hide Next button on Thank You page */}
-      {!isThankYou && (
-        <div className="flex justify-center">
+
+      {/* ✅ Desktop button */}
+      {!isMobile && (
+        <div className="flex justify-center mt-20">
           <button
-            onClick={nextStep}
-            className={`mt-8 ${
-              isMobile ? "w-[90%] py-4 text-lg" : "px-100 py-2 text-xl mt-20"
-            } bg-[#804C99] text-[#FAF7FC] rounded-full font-semibold`}
+            onClick={handleNext}
+            className="px-100 py-3 text-xl bg-[#804C99] text-white rounded-full font-semibold"
           >
             Next
           </button>
         </div>
       )}
+
+      {/* ✅ Mobile button */}
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white">
+          <button
+            onClick={handleNext}
+            className="w-full py-3 px-20 text-lg bg-[#804C99] text-white rounded-full font-semibold"
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+function ThankYouMobile() {
+  return (
+    <motion.div
+      key="mstep6"
+      initial={{ opacity: 0, x: 50 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -50 }}
+      transition={{ duration: 0.4 }}
+      className="w-full text-center flex-1 flex flex-col justify-between"
+    >
+      <div className="w-full bg-gray-200 h-2 rounded-full mb-6">
+        <div
+          className="h-2 bg-[#804C99] rounded-full transition-all duration-500"
+          style={{ width: "100%" }}
+        />
+      </div>
+      <div className="flex-1 flex flex-col justify-center items-center">
+        <h2 className="text-3xl font-bold text-[#120D1C] mb-4">
+          Thank You <br /> for Applying!
+        </h2>
+        <p className="text-base text-gray-700 leading-relaxed px-4">
+          We've received your details. Our team will connect with you soon.
+        </p>
+      </div>
+      <div className="fixed bottom-0 left-0 right-0 p-4">
+        <button
+          onClick={() => console.log("Know more clicked!")}
+          className="w-full py-4 text-lg bg-[#804C99] text-white rounded-full font-semibold"
+        >
+          Know more about the program
+        </button>
+      </div>
     </motion.div>
   );
 }
